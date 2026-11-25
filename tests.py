@@ -4,7 +4,7 @@ os.environ['DATABASE_URL'] = 'sqlite://'
 from datetime import datetime, timezone, timedelta
 import unittest
 from app import app, db
-from app.models import User, Post
+from app.models import User, Post, Comment
 
 
 class UserModelCase(unittest.TestCase):
@@ -65,8 +65,8 @@ class UserModelCase(unittest.TestCase):
         u4 = User(username='david', email='david@example.com')
         db.session.add_all([u1, u2, u3, u4])
 
-        # create four posts
-        now = datetime.now(timezone.utc)
+        # create four posts (in the past, future posts count as scheduled)
+        now = datetime.now(timezone.utc) - timedelta(minutes=1)
         p1 = Post(body="post from john", author=u1,
                   timestamp=now + timedelta(seconds=1))
         p2 = Post(body="post from susan", author=u2,
@@ -94,6 +94,140 @@ class UserModelCase(unittest.TestCase):
         self.assertEqual(f2, [p2, p3])
         self.assertEqual(f3, [p3, p4])
         self.assertEqual(f4, [p4])
+
+    def test_like(self):
+        u1 = User(username='john', email='john@example.com')
+        u2 = User(username='susan', email='susan@example.com')
+        p = Post(body="post from susan", author=u2)
+        db.session.add_all([u1, u2, p])
+        db.session.commit()
+        self.assertFalse(u1.has_liked(p))
+        self.assertEqual(p.likes_count(), 0)
+
+        u1.like(p)
+        u2.like(p)
+        u1.like(p)  # liking twice must not count twice
+        db.session.commit()
+        self.assertTrue(u1.has_liked(p))
+        self.assertEqual(p.likes_count(), 2)
+
+        u1.unlike(p)
+        db.session.commit()
+        self.assertFalse(u1.has_liked(p))
+        self.assertEqual(p.likes_count(), 1)
+
+    def test_saved_posts(self):
+        u1 = User(username='john', email='john@example.com')
+        u2 = User(username='susan', email='susan@example.com')
+        p1 = Post(body="first", author=u2)
+        p2 = Post(body="second", author=u2)
+        db.session.add_all([u1, u2, p1, p2])
+        db.session.commit()
+
+        u1.save_post(p2)
+        db.session.commit()
+        u1.save_post(p1)
+        db.session.commit()
+        self.assertTrue(u1.has_saved(p1))
+        self.assertFalse(u2.has_saved(p1))
+        # most recently saved first
+        saved = db.session.scalars(u1.saved_posts_query()).all()
+        self.assertEqual(saved, [p1, p2])
+        self.assertEqual(db.session.scalars(u2.saved_posts_query()).all(), [])
+
+        u1.unsave_post(p1)
+        db.session.commit()
+        saved = db.session.scalars(u1.saved_posts_query()).all()
+        self.assertEqual(saved, [p2])
+
+    def test_block(self):
+        u1 = User(username='john', email='john@example.com')
+        u2 = User(username='susan', email='susan@example.com')
+        p = Post(body="post from susan", author=u2)
+        db.session.add_all([u1, u2, p])
+        db.session.commit()
+        u1.follow(u2)
+        u2.follow(u1)
+        u1.save_post(p)
+        db.session.commit()
+
+        u1.block(u2)
+        db.session.commit()
+        self.assertTrue(u1.is_blocking(u2))
+        self.assertFalse(u2.is_blocking(u1))
+        # blocking removes the follow relationship both ways
+        self.assertFalse(u1.is_following(u2))
+        self.assertFalse(u2.is_following(u1))
+        # posts of the blocked user are hidden from feeds and saved list
+        self.assertEqual(db.session.scalars(u1.following_posts()).all(), [])
+        self.assertEqual(db.session.scalars(u1.saved_posts_query()).all(), [])
+        hidden = db.session.scalars(u2.hidden_user_ids()).all()
+        self.assertEqual(hidden, [u1.id])
+
+        u1.unblock(u2)
+        db.session.commit()
+        self.assertFalse(u1.is_blocking(u2))
+        self.assertEqual(db.session.scalars(u1.saved_posts_query()).all(), [p])
+
+    def test_drafts_and_scheduled(self):
+        u1 = User(username='john', email='john@example.com')
+        u2 = User(username='susan', email='susan@example.com')
+        now = datetime.now(timezone.utc)
+        live = Post(body="live", author=u2, timestamp=now - timedelta(minutes=1))
+        draft = Post(body="draft", author=u2, is_draft=True)
+        scheduled = Post(body="scheduled", author=u2,
+                         timestamp=now + timedelta(hours=1))
+        db.session.add_all([u1, u2, live, draft, scheduled])
+        db.session.commit()
+        u1.follow(u2)
+        db.session.commit()
+
+        self.assertTrue(live.is_published())
+        self.assertFalse(draft.is_published())
+        self.assertFalse(scheduled.is_published())
+        # only published posts appear in the followers' feed
+        self.assertEqual(db.session.scalars(u1.following_posts()).all(),
+                         [live])
+
+        # once the scheduled time has passed the post shows up on its own
+        scheduled.timestamp = now - timedelta(seconds=30)
+        db.session.commit()
+        self.assertTrue(scheduled.is_published())
+        self.assertEqual(db.session.scalars(u1.following_posts()).all(),
+                         [scheduled, live])
+
+
+    def test_comments(self):
+        u1 = User(username='john', email='john@example.com')
+        u2 = User(username='susan', email='susan@example.com')
+        u3 = User(username='mary', email='mary@example.com')
+        p = Post(body="post from john", author=u1)
+        db.session.add_all([u1, u2, u3, p])
+        db.session.commit()
+        self.assertEqual(p.comments_count(), 0)
+
+        now = datetime.now(timezone.utc)
+        c1 = Comment(body="first", author=u2, post=p,
+                     timestamp=now - timedelta(seconds=2))
+        c2 = Comment(body="second", author=u3, post=p,
+                     timestamp=now - timedelta(seconds=1))
+        db.session.add_all([c1, c2])
+        db.session.commit()
+        self.assertEqual(p.comments_count(), 2)
+        # comments are shown oldest first
+        self.assertEqual(db.session.scalars(p.comments_for(u1)).all(),
+                         [c1, c2])
+
+        # comments from a blocked user are hidden from the blocker
+        u1.block(u3)
+        db.session.commit()
+        self.assertEqual(db.session.scalars(p.comments_for(u1)).all(), [c1])
+        self.assertEqual(db.session.scalars(p.comments_for(u2)).all(),
+                         [c1, c2])
+
+        db.session.delete(c1)
+        db.session.commit()
+        self.assertEqual(p.comments_count(), 1)
 
 
 if __name__ == '__main__':

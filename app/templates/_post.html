@@ -1,17 +1,52 @@
-    <table class="table table-hover">
-        <tr>
-            <td width="70px">
-                <a href="{{ url_for('user', username=post.author.username) }}">
-                    <img src="{{ post.author.avatar(70) }}" />
-                </a>
-            </td>
-            <td>
-                <a href="{{ url_for('user', username=post.author.username) }}">
-                    {{ post.author.username }}
-                </a>
-                said {{ moment(post.timestamp).fromNow() }}:
-                <br>
-                {{ post.body }}
-            </td>
-        </tr>
-    </table>
+    <div class="card post-card mb-3">
+        <div class="card-body d-flex gap-3">
+            <a href="{{ url_for('user', username=post.author.username) }}" class="flex-shrink-0">
+                <img class="avatar" src="{{ post.author.avatar(48) }}" width="48" height="48" alt="">
+            </a>
+            <div class="flex-grow-1 min-w-0">
+                <div class="d-flex flex-wrap align-items-baseline gap-2">
+                    <a class="fw-semibold text-body text-decoration-none" href="{{ url_for('user', username=post.author.username) }}">
+                        {{ post.author.username }}
+                    </a>
+                    <a class="small text-body-secondary text-decoration-none" href="{{ url_for('post', id=post.id) }}">
+                        {{ moment(post.timestamp).fromNow() }}
+                    </a>
+                    {% if post.edited_at %}
+                    <span class="small text-body-secondary" title="{{ post.edited_at }}">&middot; edited {{ moment(post.edited_at).fromNow() }}</span>
+                    {% endif %}
+                </div>
+                <p class="post-body my-2">{{ post.body }}</p>
+                <div class="post-actions d-flex flex-wrap gap-1">
+                    <form action="{{ url_for('like', id=post.id) }}" method="post">
+                        {{ empty_form.hidden_tag() }}
+                        {% if current_user.has_liked(post) %}
+                        <button type="submit" class="btn btn-sm liked" title="Unlike"><i class="bi bi-heart-fill"></i> {{ post.likes_count() }}</button>
+                        {% else %}
+                        <button type="submit" class="btn btn-sm" title="Like"><i class="bi bi-heart"></i> {{ post.likes_count() }}</button>
+                        {% endif %}
+                    </form>
+                    <a class="btn btn-sm" href="{{ url_for('post', id=post.id) }}" title="Comments">
+                        <i class="bi bi-chat"></i> {{ post.comments_count() }}
+                    </a>
+                    <form action="{{ url_for('save', id=post.id) }}" method="post">
+                        {{ empty_form.hidden_tag() }}
+                        {% if current_user.has_saved(post) %}
+                        <button type="submit" class="btn btn-sm saved" title="Remove from saved"><i class="bi bi-bookmark-fill"></i> Saved</button>
+                        {% else %}
+                        <button type="submit" class="btn btn-sm" title="Save"><i class="bi bi-bookmark"></i> Save</button>
+                        {% endif %}
+                    </form>
+                    {% if post.author == current_user %}
+                    <a class="btn btn-sm ms-auto" href="{{ url_for('edit_post', id=post.id) }}" title="Edit">
+                        <i class="bi bi-pencil"></i> Edit
+                    </a>
+                    <form action="{{ url_for('delete_post', id=post.id) }}" method="post"
+                          onsubmit="return confirm('Delete this post?');">
+                        {{ empty_form.hidden_tag() }}
+                        <button type="submit" class="btn btn-sm" title="Delete"><i class="bi bi-trash"></i> Delete</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>

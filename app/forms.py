@@ -1,8 +1,9 @@
 from flask_wtf import FlaskForm
+from datetime import datetime, timezone, timedelta
 from wtforms import StringField, PasswordField, BooleanField, SubmitField, \
-    TextAreaField
+    TextAreaField, DateTimeLocalField, HiddenField
 from wtforms.validators import ValidationError, DataRequired, Email, EqualTo, \
-    Length
+    Length, Optional
 import sqlalchemy as sa
 from app import db
 from app.models import User
@@ -65,4 +66,35 @@ class ResetPasswordForm(FlaskForm):
 class PostForm(FlaskForm):
     post = TextAreaField('Say something', validators=[
         DataRequired(), Length(min=1, max=140)])
+    publish_at = DateTimeLocalField('Publish later (optional)',
+                                    validators=[Optional()])
+    # browser's UTC offset in minutes, filled in by JavaScript on submit
+    tz_offset = HiddenField(default='0')
     submit = SubmitField('Submit')
+    save_draft = SubmitField('Save as draft', render_kw={
+        'class': 'btn btn-outline-secondary mb-3'})
+
+    def publish_at_utc(self):
+        if self.publish_at.data is None:
+            return None
+        try:
+            offset = int(self.tz_offset.data or 0)
+        except ValueError:
+            offset = 0
+        return (self.publish_at.data + timedelta(minutes=offset)).replace(
+            tzinfo=timezone.utc)
+
+    def validate_publish_at(self, publish_at):
+        if publish_at.data and \
+                self.publish_at_utc() <= datetime.now(timezone.utc):
+            raise ValidationError('Please choose a time in the future.')
+
+class CommentForm(FlaskForm):
+    body = TextAreaField('Write a comment', validators=[
+        DataRequired(), Length(min=1, max=140)])
+    submit = SubmitField('Comment')
+
+class EditPostForm(FlaskForm):
+    post = TextAreaField('Edit your post', validators=[
+        DataRequired(), Length(min=1, max=140)])
+    submit = SubmitField('Save')

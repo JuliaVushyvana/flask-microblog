@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="empty-state">
+        <i class="bi bi-shield-lock"></i>
+        <h1 class="h3 text-body">Forbidden</h1>
+        <p>You are not allowed to do that.</p>
+        <a class="btn btn-primary mt-2" href="{{ url_for('index') }}"><i class="bi bi-house-door"></i> Back</a>
+    </div>
+{% endblock %}

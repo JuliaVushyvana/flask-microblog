@@ -1,51 +1,61 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <table class="table table-hover">
-        <tr>
-            <td width="256px"><img src="{{ user.avatar(256) }}"></td>
-            <td>
-                <h1>User: {{ user.username }}</h1>
-                {% if user.about_me %}<p>{{ user.about_me }}</p>{% endif %}
+    <div class="card mb-4">
+        <div class="card-body d-flex flex-column flex-sm-row align-items-center gap-4">
+            <img class="avatar profile-avatar" src="{{ user.avatar(256) }}" alt="">
+            <div class="flex-grow-1 text-center text-sm-start">
+                <h1 class="h3 mb-1">{{ user.username }}</h1>
                 {% if user.last_seen %}
-                <p>Last seen on: {{ moment(user.last_seen).format('LLL') }}</p>
+                <p class="small text-body-secondary mb-2">
+                    <i class="bi bi-clock"></i> Last seen on: {{ moment(user.last_seen).format('LLL') }}
+                </p>
                 {% endif %}
-                <p>{{ user.followers_count() }} followers, {{ user.following_count() }} following.</p>
+                {% if user.about_me %}<p class="mb-2">{{ user.about_me }}</p>{% endif %}
+                <div class="d-flex justify-content-center justify-content-sm-start gap-3 mb-3">
+                    <div class="stat"><strong>{{ user.followers_count() }}</strong><span class="small text-body-secondary">followers</span></div>
+                    <div class="stat"><strong>{{ user.following_count() }}</strong><span class="small text-body-secondary">following</span></div>
+                </div>
                 {% if user == current_user %}
-                <p><a href="{{ url_for('edit_profile') }}">Edit your profile</a></p>
-                {% elif not current_user.is_following(user) %}
-                <p>
+                <div class="d-flex justify-content-center justify-content-sm-start gap-2">
+                    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('edit_profile') }}"><i class="bi bi-pencil"></i> Edit your profile</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('blocked') }}"><i class="bi bi-slash-circle"></i> Blocked users</a>
+                </div>
+                {% elif current_user.is_blocking(user) %}
+                <p class="text-body-secondary mb-2"><i class="bi bi-slash-circle"></i> You have blocked this user.</p>
+                <form action="{{ url_for('unblock', username=user.username) }}" method="post">
+                    {{ form.hidden_tag() }}
+                    {{ form.submit(value='Unblock', class_='btn btn-secondary btn-sm') }}
+                </form>
+                {% elif user.is_blocking(current_user) %}
+                <p class="text-body-secondary mb-0"><i class="bi bi-slash-circle"></i> This user has blocked you.</p>
+                {% else %}
+                <div class="d-flex justify-content-center justify-content-sm-start gap-2">
+                    {% if not current_user.is_following(user) %}
                     <form action="{{ url_for('follow', username=user.username) }}" method="post">
                         {{ form.hidden_tag() }}
-                        {{ form.submit(value='Follow', class_='btn btn-primary') }}
+                        {{ form.submit(value='Follow', class_='btn btn-primary btn-sm') }}
                     </form>
-                </p>
-                {% else %}
-                <p>
+                    {% else %}
                     <form action="{{ url_for('unfollow', username=user.username) }}" method="post">
                         {{ form.hidden_tag() }}
-                        {{ form.submit(value='Unfollow', class_='btn btn-primary') }}
+                        {{ form.submit(value='Unfollow', class_='btn btn-outline-primary btn-sm') }}
                     </form>
-                </p>
+                    {% endif %}
+                    <form action="{{ url_for('block', username=user.username) }}" method="post"
+                          onsubmit="return confirm('Block this user?');">
+                        {{ form.hidden_tag() }}
+                        {{ form.submit(value='Block', class_='btn btn-outline-danger btn-sm') }}
+                    </form>
+                </div>
                 {% endif %}
-            </td>
-        </tr>
-    </table>
+            </div>
+        </div>
+    </div>
     {% for post in posts %}
         {% include '_post.html' %}
+    {% else %}
+    <div class="empty-state"><i class="bi bi-chat-square"></i> No posts to show.</div>
     {% endfor %}
-    <nav aria-label="Post navigation">
-        <ul class="pagination">
-            <li class="page-item{% if not prev_url %} disabled{% endif %}">
-                <a class="page-link" href="{{ prev_url }}">
-                    <span aria-hidden="true">&larr;</span> Newer posts
-                </a>
-            </li>
-            <li class="page-item{% if not next_url %} disabled{% endif %}">
-                <a class="page-link" href="{{ next_url }}">
-                    Older posts <span aria-hidden="true">&rarr;</span>
-                </a>
-            </li>
-        </ul>
-    </nav>
+    {% include '_pagination.html' %}
 {% endblock %}

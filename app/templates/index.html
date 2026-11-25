@@ -2,25 +2,44 @@
 {% import "bootstrap_wtf.html" as wtf %}
 
 {% block content %}
-    <h1>Hi, {{ current_user.username }}!</h1>
+    {% if title == 'Explore' %}
+    <h1 class="h3 mb-3"><i class="bi bi-compass"></i> Explore</h1>
+    {% elif title == 'Saved' %}
+    <h1 class="h3 mb-1"><i class="bi bi-bookmark"></i> Saved posts</h1>
+    <p class="text-body-secondary small mb-3"><i class="bi bi-lock"></i> Only you can see this list.</p>
+    {% else %}
+    <h1 class="h3 mb-3">Hi, {{ current_user.username }}!</h1>
+    {% endif %}
     {% if form %}
-    {{ wtf.quick_form(form) }}
+    <div class="card mb-4">
+        <div class="card-body">
+            {{ wtf.quick_form(form, id='post-form') }}
+        </div>
+    </div>
+    <script>
+      // send the browser's UTC offset for the chosen publish time
+      document.getElementById('post-form').addEventListener('submit', () => {
+        const when = document.getElementById('publish_at').value;
+        document.getElementById('tz_offset').value =
+          (when ? new Date(when) : new Date()).getTimezoneOffset();
+      });
+    </script>
     {% endif %}
     {% for post in posts %}
         {% include '_post.html' %}
+    {% else %}
+    <div class="empty-state">
+        {% if title == 'Saved' %}
+        <i class="bi bi-bookmark"></i>
+        Nothing saved yet. Tap <strong>Save</strong> under any post to keep it here.
+        {% elif title == 'Explore' %}
+        <i class="bi bi-compass"></i>
+        No posts yet.
+        {% else %}
+        <i class="bi bi-people"></i>
+        Your feed is empty. Write something or follow people from <a href="{{ url_for('explore') }}">Explore</a>.
+        {% endif %}
+    </div>
     {% endfor %}
-    <nav aria-label="Post navigation">
-        <ul class="pagination">
-            <li class="page-item{% if not prev_url %} disabled{% endif %}">
-                <a class="page-link" href="{{ prev_url }}">
-                    <span aria-hidden="true">&larr;</span> Newer posts
-                </a>
-            </li>
-            <li class="page-item{% if not next_url %} disabled{% endif %}">
-                <a class="page-link" href="{{ next_url }}">
-                    Older posts <span aria-hidden="true">&rarr;</span>
-                </a>
-            </li>
-        </ul>
-    </nav>
+    {% include '_pagination.html' %}
 {% endblock %}

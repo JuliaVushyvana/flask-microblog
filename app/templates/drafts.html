@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1 class="h3 mb-1"><i class="bi bi-file-earmark-text"></i> Drafts &amp; Scheduled</h1>
+    <p class="text-body-secondary small mb-3"><i class="bi bi-lock"></i> Only you can see these posts until they are published.</p>
+    {% for post in posts %}
+    <div class="card mb-3">
+        <div class="card-body">
+            {% if post.is_draft %}
+            <span class="badge text-bg-secondary"><i class="bi bi-pencil-square"></i> Draft</span>
+            {% else %}
+            <span class="badge text-bg-info"><i class="bi bi-calendar-event"></i> Scheduled for {{ moment(post.timestamp).format('LLL') }}</span>
+            {% endif %}
+            <p class="post-body my-2">{{ post.body }}</p>
+            <div class="d-flex flex-wrap gap-2">
+                <form action="{{ url_for('publish_post', id=post.id) }}" method="post">
+                    {{ empty_form.hidden_tag() }}
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-send"></i> Publish now</button>
+                </form>
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('edit_post', id=post.id) }}"><i class="bi bi-pencil"></i> Edit</a>
+                <form action="{{ url_for('delete_post', id=post.id) }}" method="post"
+                      onsubmit="return confirm('Delete this post?');">
+                    {{ empty_form.hidden_tag() }}
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-file-earmark-text"></i>
+        You have no drafts or scheduled posts.
+    </div>
+    {% endfor %}
+{% endblock %}

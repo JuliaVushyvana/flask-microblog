@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "bootstrap_wtf.html" as wtf %}
+
+{% block content %}
+    {% include '_post.html' %}
+    <div class="card">
+        <div class="card-body">
+            <h2 class="h5 mb-3"><i class="bi bi-chat"></i> Comments</h2>
+            {{ wtf.quick_form(form) }}
+            {% for comment in comments %}
+            <div class="comment d-flex gap-2 py-3">
+                <a href="{{ url_for('user', username=comment.author.username) }}" class="flex-shrink-0">
+                    <img class="avatar" src="{{ comment.author.avatar(36) }}" width="36" height="36" alt="">
+                </a>
+                <div class="flex-grow-1 min-w-0">
+                    <a class="fw-semibold text-body text-decoration-none" href="{{ url_for('user', username=comment.author.username) }}">
+                        {{ comment.author.username }}
+                    </a>
+                    <span class="small text-body-secondary">{{ moment(comment.timestamp).fromNow() }}</span>
+                    <p class="post-body mb-0">{{ comment.body }}</p>
+                </div>
+                {% if current_user == comment.author or current_user == post.author %}
+                <form action="{{ url_for('delete_comment', id=comment.id) }}" method="post"
+                      onsubmit="return confirm('Delete this comment?');">
+                    {{ empty_form.hidden_tag() }}
+                    <button type="submit" class="btn btn-sm text-body-secondary" title="Delete"><i class="bi bi-trash"></i></button>
+                </form>
+                {% endif %}
+            </div>
+            {% else %}
+            <p class="text-body-secondary mb-0">No comments yet. Be the first!</p>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

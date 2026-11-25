@@ -8,59 +8,124 @@
     {% else %}
     <title>Welcome to Microblog</title>
     {% endif %}
+    <script>
+      // apply the saved color theme before the page is drawn
+      try {
+        const theme = localStorage.getItem('theme') ||
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-bs-theme', theme);
+      } catch (e) {}
+    </script>
     <link
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
         rel="stylesheet"
         integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
         crossorigin="anonymous">
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+        rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
   </head>
   <body>
-    <nav class="navbar navbar-expand-lg bg-body-tertiary">
-      <div class="container">
-        <a class="navbar-brand" href="{{ url_for('index') }}">Microblog</a>
+    {% set endpoint = request.endpoint %}
+    <nav class="navbar navbar-expand-lg bg-body border-bottom sticky-top">
+      <div class="container content">
+        <a class="navbar-brand text-primary" href="{{ url_for('index') }}">
+          <i class="bi bi-chat-square-heart-fill"></i> Microblog
+        </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
           <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
           <ul class="navbar-nav me-auto mb-2 mb-lg-0">
             <li class="nav-item">
-              <a class="nav-link" aria-current="page" href="{{ url_for('index') }}">Home</a>
+              <a class="nav-link{% if endpoint == 'index' %} active{% endif %}" href="{{ url_for('index') }}">
+                <i class="bi bi-house-door"></i> Home
+              </a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" aria-current="page" href="{{ url_for('explore') }}">Explore</a>
+              <a class="nav-link{% if endpoint == 'explore' %} active{% endif %}" href="{{ url_for('explore') }}">
+                <i class="bi bi-compass"></i> Explore
+              </a>
             </li>
           </ul>
-          <ul class="navbar-nav mb-2 mb-lg-0">
+          <ul class="navbar-nav mb-2 mb-lg-0 align-items-lg-center">
             {% if current_user.is_anonymous %}
             <li class="nav-item">
-              <a class="nav-link" aria-current="page" href="{{ url_for('login') }}">Login</a>
+              <a class="nav-link{% if endpoint == 'login' %} active{% endif %}" href="{{ url_for('login') }}">
+                <i class="bi bi-box-arrow-in-right"></i> Login
+              </a>
             </li>
             {% else %}
             <li class="nav-item">
-              <a class="nav-link" aria-current="page" href="{{ url_for('user', username=current_user.username) }}">Profile</a>
+              <a class="nav-link{% if endpoint == 'drafts' %} active{% endif %}" href="{{ url_for('drafts') }}">
+                <i class="bi bi-file-earmark-text"></i> Drafts
+              </a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" aria-current="page" href="{{ url_for('logout') }}">Logout</a>
+              <a class="nav-link{% if endpoint == 'saved' %} active{% endif %}" href="{{ url_for('saved') }}">
+                <i class="bi bi-bookmark"></i> Saved
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link{% if endpoint == 'user' and user == current_user %} active{% endif %}" href="{{ url_for('user', username=current_user.username) }}">
+                <img class="avatar" src="{{ current_user.avatar(24) }}" width="24" height="24" alt="">
+                Profile
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('logout') }}">
+                <i class="bi bi-box-arrow-right"></i> Logout
+              </a>
             </li>
             {% endif %}
+            <li class="nav-item">
+              <button id="theme-toggle" class="btn nav-link" type="button" title="Toggle dark mode">
+                <i class="bi bi-moon-stars"></i>
+              </button>
+            </li>
           </ul>
         </div>
       </div>
     </nav>
-    <div class="container mt-3">
+    <main class="container content py-4">
       {% with messages = get_flashed_messages() %}
       {% if messages %}
         {% for message in messages %}
-        <div class="alert alert-info" role="alert">{{ message }}</div>
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+          <i class="bi bi-info-circle"></i> {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
         {% endfor %}
       {% endif %}
       {% endwith %}
       {% block content %}{% endblock %}
-    </div>
+    </main>
+    <footer class="text-center text-body-secondary small py-3">
+      Microblog &middot; Flask Mega-Tutorial
+    </footer>
     <script
         src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
         crossorigin="anonymous">
+    </script>
+    <script>
+      // light/dark theme switch, remembered in this browser
+      (() => {
+        const button = document.getElementById('theme-toggle');
+        const root = document.documentElement;
+        const setIcon = () => {
+          button.innerHTML = root.getAttribute('data-bs-theme') === 'dark'
+            ? '<i class="bi bi-sun"></i>' : '<i class="bi bi-moon-stars"></i>';
+        };
+        setIcon();
+        button.addEventListener('click', () => {
+          const theme = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+          root.setAttribute('data-bs-theme', theme);
+          try { localStorage.setItem('theme', theme); } catch (e) {}
+          setIcon();
+        });
+      })();
     </script>
     {{ moment.include_moment() }}
   </body>
