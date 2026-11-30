@@ -200,3 +200,10 @@ python tests.py
 | `test_block` | блокування скасовує підписки в обидва боки, пости заблокованого зникають зі стрічки та Saved, `hidden_user_ids()` працює в обидва боки, розблокування повертає пост у Saved |
 
 У тесті з туторіалу `test_follow_posts` точку відліку часу зсунуто на хвилину в минуле. Оригінальний тест створював пости з часом у майбутньому, а тепер такі пости вважаються відкладеними і в стрічку не потрапляють.
+
+![Uploading Знімок екрана 2026-11-30 о 16.47.45.png…]()
+![Uploading Знімок екрана 2026-11-30 о 16.50.22.png…]()
+<img width="1352" height="764" alt="Знімок екрана 2026-11-30 о 16 47 54" src="https://github.com/user-attachments/assets/a75fa731-0bfc-4c67-b2ec-6800986a0c5f" />
+<img width="1352" height="725" alt="Знімок екрана 2026-11-30 о 16 50 41" src="https://github.com/user-attachments/assets/737365e1-6ee2-4ff5-8e11-b4886d09c513" />
+<img width="1351" height="717" alt="Знімок екрана 2026-11-30 о 16 50 48" src="https://github.com/user-attachments/assets/a9e617a0-f0c7-49d8-94d0-d8b401aecd5c" />
+
