@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+app.db
+logs/
+.idea/
+.git/
+.DS_Store
+.env
+*.zip

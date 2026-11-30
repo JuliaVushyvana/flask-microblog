@@ -4,15 +4,37 @@
 
 ## Запуск
 
+Postgres і Redis піднімаються через Docker Compose, а застосунок можна запускати або теж у Docker, або локально через `flask run`. В обох випадках він працює з тією самою базою і тими самими сесіями.
+
+```bash
+cp .env.example .env   # задайте SECRET_KEY і POSTGRES_PASSWORD (той самий пароль і в DATABASE_URL)
+docker compose up -d --build
+```
+
+Піднімаються три сервіси:
+
+- `web` — Flask під gunicorn на http://localhost:8000; при старті `boot.sh` виконує `flask db upgrade`;
+- `db` — PostgreSQL 18 на `localhost:5432` (дані у volume `pgdata`);
+- `redis` — Redis 8 на `localhost:6379`, де зберігаються сесії (Flask-Session, ключі `microblog:session:*`, дані у volume `redisdata`).
+
+Порти `db` і `redis` відкриті лише на `127.0.0.1`.
+
+### Локальний запуск (для розробки)
+
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
+docker compose up -d db redis
 flask db upgrade
 flask run
 ```
 
-Тести:
+`flask run` бере `DATABASE_URL` і `REDIS_URL` з `.env`. Якщо їх прибрати, застосунок повернеться до SQLite (`app.db`) і cookie-сесій.
+
+Логи контейнера: `docker compose logs -f web`. Зупинити: `docker compose down` (з `-v` — разом із даними).
+
+Тести (запускаються на SQLite в пам'яті, Docker для них не потрібен):
 
 ```bash
 python tests.py
